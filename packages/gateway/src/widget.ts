@@ -1,5 +1,5 @@
 import { getAdvW, getTextWidth } from '@evenrealities/pretext'
-import type { Message, WidgetGrant } from '@rayriffy/g2-grokbot-protocol'
+import { WIDGET_ROW_ICON, WIDGET_ROWS, WIDGET_TEXT_WIDTH, type Message, type WidgetGrant } from '@rayriffy/g2-grokbot-protocol'
 import { discoveredBots, readGrokChat } from './grok-bot.ts'
 import { GatewayError } from './http.ts'
 
@@ -9,6 +9,8 @@ const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 const cursorKeyFormat = /^[!-~]{12,512}$/
+// A decodable, fully unlit 24 × 24 image for a row without a conversation.
+const emptyRowIcon = 'iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAAAAADFHGIkAAAAD0lEQVR42mNgGAWjgPoAAAJYAAEZvjBEAAAAAElFTkSuQmCC'
 
 function invalidGrant() {
   return new GatewayError('Reconnect the Grok Bot Dashboard widget in Accounts.', 401)
@@ -76,15 +78,13 @@ function oneLine(value: string, pixels: number) {
   return line
 }
 
-const empty = { title: 'Latest reply', source: '', preview: 'No bot replies yet.', expanded: 'No bot replies yet.' }
-
-export async function latestWidgetReply(
+export async function recentWidgetReplies(
   rpc: Parameters<typeof readGrokChat>[0], signal: AbortSignal,
 ) {
   const { agents } = await rpc('ListGrokBotAgents', { includeTeamAgents: false })
   if (agents !== undefined && !Array.isArray(agents)) throw new GatewayError('Could not load the Grok Bot roster.', 502)
   const roster = discoveredBots(agents ?? [])
-  let latest: { name: string; message: Message } | undefined
+  const latest: { name: string; message?: Message }[] = []
   for (let offset = 0; offset < roster.length; offset += 4) {
     signal.throwIfAborted()
     const replies = await Promise.all(roster.slice(offset, offset + 4).map(async ({ name, chat }) => {
@@ -92,19 +92,27 @@ export async function latestWidgetReply(
       try {
         const { messages } = await readGrokChat(rpc, chat, '-1', { latestReply: true })
         const message = messages.reduce<Message | undefined>((best, item) => !best || BigInt(item.id) > BigInt(best.id) ? item : best, undefined)
-        return message && { message, name }
+        return { name, message }
       } catch (error) {
         if (error instanceof GatewayError && error.status === 404) return
         throw error
       }
     }))
-    for (const reply of replies) {
-      if (reply && (!latest || reply.message.at > latest.message.at)) latest = reply
-    }
+    for (const reply of replies) if (reply) latest.push(reply)
+    latest.sort((left, right) => (right.message?.at ?? -1) - (left.message?.at ?? -1))
+    latest.splice(WIDGET_ROWS.length)
   }
-  if (!latest) return empty
-  return {
-    title: 'Latest reply', source: oneLine(latest.name, 296),
-    preview: oneLine(latest.message.text, 296), expanded: oneLine(latest.message.text, 520),
+
+  // Keep the original first-row fields for widget packages already installed.
+  const data: Record<string, string> = { title: 'Latest reply' }
+  for (const [index, row] of WIDGET_ROWS.entries()) {
+    const reply = latest[index]
+    const fallback = reply ? 'No replies yet.' : index === 0 ? 'No bot replies yet.' : ''
+    const text = reply?.message?.text
+    data[row.source] = reply ? oneLine(reply.name, WIDGET_TEXT_WIDTH.source) : ''
+    data[row.icon] = reply ? WIDGET_ROW_ICON : emptyRowIcon
+    data[row.expanded] = text ? oneLine(text, WIDGET_TEXT_WIDTH.expanded) : fallback
+    if ('preview' in row) data[row.preview] = text ? oneLine(text, WIDGET_TEXT_WIDTH.preview) : fallback
   }
+  return data
 }

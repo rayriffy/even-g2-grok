@@ -5,7 +5,7 @@ import { pollCursorLogin, CURSOR_BACKEND } from './cursor-login.ts'
 import { GatewayError, jsonBody, readBody, type Fetch } from './http.ts'
 import { cursorAudioMessage, cursorTranscriptRequest } from './cursor-audio.ts'
 import { acceptedDelivery, agentName, CHAT_CURSOR, chatRef, discoveredBots, readGrokChat, record } from './grok-bot.ts'
-import { latestWidgetReply, widgetGrants } from './widget.ts'
+import { recentWidgetReplies, widgetGrants } from './widget.ts'
 
 const CURSOR = 'https://api.cursor.com'
 const STT = 'https://api.x.ai/v1/stt'
@@ -154,13 +154,14 @@ export function createGateway(fetchUpstream: Fetch = fetch, widgetSecret = globa
       await cursorSession(request)
       return Response.json(await grants.issue(request.headers.get('Authorization')!.slice('Bearer '.length)))
     }, rawBody)
-    .post(WIDGET_DATA_ROUTE, async ({ request }) => {
+    .post(WIDGET_DATA_ROUTE, async ({ request, set }) => {
+      set.headers['X-Grokbot-Widget-Schema'] = '2'
       const { grant } = await jsonBody(request, 2048)
       const cursorKey = await grants.open(grant)
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8_500)])
       const source = new Request(request.url, { signal, headers: { Authorization: `Bearer ${cursorKey}` } })
       const sessionToken = await cursorSession(source)
-      const data = await latestWidgetReply((method, body) => grokRpc(source, sessionToken, method, body), signal)
+      const data = await recentWidgetReplies((method, body) => grokRpc(source, sessionToken, method, body), signal)
       return Response.json(data)
     }, rawBody)
     .get('/profile', async ({ request }) => {
