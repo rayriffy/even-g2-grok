@@ -4,6 +4,7 @@ read_when:
   - Investigating an endpoint using a new HAR capture.
   - Troubleshooting sign-in, chat, audio, or deployment.
   - Checking which claims still need a physical G2 test.
+  - Evaluating a native G2 Dashboard widget.
 ---
 
 # Research and troubleshooting
@@ -100,6 +101,18 @@ Static analysis of the supplied G2 2.4.1.4 image (SHA-256 prefix `1706cf2fecf787
 Grok Bot uses SDK brightness `4` for bot replies and names and `2` for prompts and inbox previews. The account row under the cursor uses level `4`. The other account rows use level `2`, and `*` marks the active account. Two text containers share the same row positions. Blank lines preserve alignment as each container receives only its own text. The HUD uses seven text containers, and a blank container receives gestures so page updates can stay in place. [HUD renderer](../apps/glasses/src/hud.ts) · [Glasses container limits](https://github.com/even-realities/everything-evenhub/blob/main/plugins/everything-evenhub/skills/glasses-ui/SKILL.md#container-rules)
 
 Text containers start at their left edge. The footer measures each hint with Pretext and adds leading spaces to approximate a shared right edge within one space width. The measured space has an advance of 5 px. The HUD updates the hint text in place when its length changes. [Width and wrapping](../apps/glasses/src/hud-text.ts) · [HUD tests](../apps/glasses/tests/hud.test.ts)
+
+## Native Dashboard widgets
+
+Even Realities App 2.5.0 introduced Dashboard widgets for installed Even Hub apps. The npm registry lists SDK 0.0.16 and Simulator 0.9.5, which the workspace already used. CLI 0.3.1 adds support for POST in widget data requests and packages the widget alongside the plug-in in the same EHPK. [App release notes](https://apps.apple.com/us/app/even-realities/id6747017725) · [Even Hub changelog](https://hub.evenrealities.com/docs/reference/changelog) · [CLI widget packaging](https://hub.evenrealities.com/docs/cli/builds#package-an-app-with-widgets)
+
+Each app can declare one widget in `public/widget/manifest.json` and `public/widget/layout.json`. The layout defines a 352 × 288 Card and a 576 × 288 Expanded view with text and image containers. The phone app fetches backend JSON and binds it to both views. Custom graphics can be supplied as base64 images within the documented 100 × 100 px size limit per image. The SDK bridge can save widget settings through `setLocalStorage`. Its `widgetId` field belongs to the plug-in startup container model. Periodic refresh has a 60-second minimum and runs while the phone app is running and the widget is on the Dashboard. [Widget guide](https://hub.evenrealities.com/docs/build/widgets)
+
+A temporary fixture with text and a 24 × 24 PNG in both views packed successfully with CLI 0.3.1. The packer rejected a missing Expanded view and a five-second interval, but accepted a 101 px image container. Dashboard rendering and live refresh still need the phone app's Developer Hub → Widget preview and a G2. The desktop simulator covers the plug-in experience. [Even Hub testing modes](https://hub.evenrealities.com/docs/test)
+
+The Grok Bot widget selects the latest incoming reply. The captured `markRead` RPC changes read state, and the existing transcript route provides visible replies without a verified unread flag. Tests use a synthetic account with a direct bot and a group. A group reply wins by timestamp, while newer user messages and internal assistant entries stay out of the preview. [Gateway widget contract](gateway-integration.md#dashboard-widget) · [Widget tests](../packages/gateway/tests/widget.test.ts)
+
+To preview the widget, run `pnpm dev` with `VITE_GATEWAY_BASE_URL` set to the HTTPS address of a gateway that has widget grants configured. Scan the LAN dev-server URL in **Even Hub → Developer Hub → Widget preview**, open widget settings and enable reply previews under **Accounts**, then check Card and Expanded on the glasses. The live pack uses the configured gateway path in the widget manifest. The offline demo omits the widget. [Even Hub Widget preview](https://hub.evenrealities.com/docs/build/widgets#preview-and-test)
 
 ## Verification checklist
 

@@ -76,7 +76,7 @@ function visibleMessage(entry: Record<string, unknown>): Message | undefined {
   // The separate "send-message" entry contains the reply actually sent to the user.
   if (entry.entryKind === 'message' && rawRole !== 'user' && !(rawRole === undefined && typeof body.prompt === 'string')) return
   const role = entry.entryKind === 'send-message' ? 'bot' : 'you'
-  const rawTimestamp = Number(body.timestampMs ?? body.sentAtMs ?? body.created_at_ms ?? nested.timestampMs ?? 0)
+  const rawTimestamp = Number(body.timestampMs ?? body.sentAtMs ?? body.created_at_ms ?? nested.timestampMs ?? entry.createdAtMs ?? 0)
   const at = Number.isFinite(rawTimestamp) && rawTimestamp >= 0 ? rawTimestamp : 0
   const text = firstText(nested.content, nested.text, body.content, body.text, body.prompt, decoded)
   if (text) return { id, role, at, text: text.trim() }
@@ -86,7 +86,7 @@ function visibleMessage(entry: Record<string, unknown>): Message | undefined {
 export const CHAT_CURSOR = /^(?:-1|g:[0-9]{1,10}:[0-9]{1,20})$/
 type RpcCall = (method: string, body: object) => Promise<Record<string, unknown>>
 
-export async function readGrokChat(rpc: RpcCall, chat: ChatRef, cursor: string): Promise<Transcript> {
+export async function readGrokChat(rpc: RpcCall, chat: ChatRef, cursor: string, { latestReply = false } = {}): Promise<Transcript> {
   const previous = cursor === '-1' ? undefined : cursor.split(':')
   let generation = 0
   let reset = false
@@ -94,8 +94,9 @@ export async function readGrokChat(rpc: RpcCall, chat: ChatRef, cursor: string):
   let beforeSeq: string | undefined
   const messages: Message[] = []
 
-  for (let page = 0; page < 3; page++) {
-    const limit = page === 0 && previous ? 16 : 64
+  // The widget keeps paging until it finds a reply or its request deadline aborts.
+  for (let page = 0; latestReply || page < 3; page++) {
+    const limit = page === 0 && (previous || latestReply) ? 16 : 64
     const data = await rpc('ListGrokBotTranscriptEntries', {
       ...chat, limit, ...(beforeSeq ? { beforeSeq, generation } : {}),
     })
@@ -122,11 +123,12 @@ export async function readGrokChat(rpc: RpcCall, chat: ChatRef, cursor: string):
         reachedCursor = true
         continue
       }
+      if (latestReply && entry.entryKind !== 'send-message') continue
       const message = visibleMessage(entry)
       if (message) messages.push(message)
     }
     if (raw.length < limit || oldest === undefined || oldest === 0n) break
-    if (previous && !reset ? reachedCursor : messages.length >= 24) break
+    if (previous && !reset ? reachedCursor : messages.length >= (latestReply ? 1 : 24)) break
     if (beforeSeq && oldest >= BigInt(beforeSeq)) break
     beforeSeq = String(oldest)
   }

@@ -1,9 +1,11 @@
 import { Elysia } from 'elysia'
 import type { Message, ReadResult } from '@rayriffy/g2-grokbot-protocol'
+import { WIDGET_DATA_ROUTE } from '@rayriffy/g2-grokbot-protocol'
 import { pollCursorLogin, CURSOR_BACKEND } from './cursor-login.ts'
 import { GatewayError, jsonBody, readBody, type Fetch } from './http.ts'
 import { cursorAudioMessage, cursorTranscriptRequest } from './cursor-audio.ts'
 import { acceptedDelivery, agentName, CHAT_CURSOR, chatRef, discoveredBots, readGrokChat, record } from './grok-bot.ts'
+import { latestWidgetReply, widgetGrants } from './widget.ts'
 
 const CURSOR = 'https://api.cursor.com'
 const STT = 'https://api.x.ai/v1/stt'
@@ -39,7 +41,8 @@ function visibleEntry(raw: unknown): Message | undefined {
   }
 }
 
-export function createGateway(fetchUpstream: Fetch = fetch) {
+export function createGateway(fetchUpstream: Fetch = fetch, widgetSecret = globalThis.process?.env?.GROKBOT_WIDGET_SECRET) {
+  const grants = widgetGrants(widgetSecret)
   async function upstream(
     request: Request, destination: string, body?: BodyInit,
     { cursor = true, sessionToken, legacyBot = false }: {
@@ -147,6 +150,19 @@ export function createGateway(fetchUpstream: Fetch = fetch) {
     .get('/health', () => Response.json({ ok: true }))
     .get('/ping', () => new Response('pong'))
     .post('/auth/cursor/poll', ({ request }) => pollCursorLogin(request, fetchUpstream), rawBody)
+    .post('/widget/grant', async ({ request }) => {
+      await cursorSession(request)
+      return Response.json(await grants.issue(request.headers.get('Authorization')!.slice('Bearer '.length)))
+    }, rawBody)
+    .post(WIDGET_DATA_ROUTE, async ({ request }) => {
+      const { grant } = await jsonBody(request, 2048)
+      const cursorKey = await grants.open(grant)
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8_500)])
+      const source = new Request(request.url, { signal, headers: { Authorization: `Bearer ${cursorKey}` } })
+      const sessionToken = await cursorSession(source)
+      const data = await latestWidgetReply((method, body) => grokRpc(source, sessionToken, method, body), signal)
+      return Response.json(data)
+    }, rawBody)
     .get('/profile', async ({ request }) => {
       const accessToken = await cursorSession(request)
       const options = { sessionToken: accessToken }

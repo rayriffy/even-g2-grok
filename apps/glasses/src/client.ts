@@ -1,5 +1,5 @@
 import { CursorSpeechCapture, type CursorStream, type SpeechCapture } from './asr/cursor-stream.ts'
-import type { AccountProfile, Bot, ReadResult, ReadTarget, Transcript } from '@rayriffy/g2-grokbot-protocol'
+import type { AccountProfile, Bot, ReadResult, ReadTarget, Transcript, WidgetGrant } from '@rayriffy/g2-grokbot-protocol'
 
 export type { AccountProfile, Bot, ChatRef, Message, Profile, ReadResult, ReadTarget, Transcript } from '@rayriffy/g2-grokbot-protocol'
 
@@ -9,6 +9,7 @@ export interface BotClient {
   read(token: string, targets: readonly ReadTarget[], signal: AbortSignal): Promise<ReadResult[]>
   send(token: string, bot: Bot, text: string, messageId: string, signal: AbortSignal): Promise<void>
   transcribe(token: string, wav: Blob, signal: AbortSignal): Promise<string>
+  widgetGrant?(token: string, signal: AbortSignal): Promise<WidgetGrant>
   streamSpeech?(token: string, signal: AbortSignal, onPartial?: (text: string) => void): SpeechCapture
 }
 
@@ -46,6 +47,7 @@ export function gatewayClient(baseUrl: string, fetchRequest: typeof fetch = fetc
 
   return {
     profile: (token, signal) => request('/profile', token, { signal }),
+    widgetGrant: (token, signal) => post('/widget/grant', token, {}, signal),
     link: (token, name) => post('/bots', token, { name, confirmCreate: true }),
     async read(token, targets, signal) {
       const native = targets.flatMap(({ bot, cursor }) => bot.chat ? [{ id: bot.id, chat: bot.chat, cursor }] : [])

@@ -235,8 +235,8 @@ importers:
         version: 3.7.1
     devDependencies:
       '@evenrealities/evenhub-cli':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.1
+        version: 0.3.1
       '@evenrealities/evenhub-simulator':
         specifier: ^0.9.5
         version: 0.9.5
@@ -260,6 +260,10 @@ importers:
         version: 8.3.8(@types/node@26.6.6)(jiti@2.7.0)
 
   packages/gateway:
+    dependencies:
+      '@evenrealities/pretext':
+        specifier: 0.1.4
+        version: 0.1.4
     devDependencies:
       '@rayriffy/g2-grokbot-protocol':
         specifier: workspace:*
@@ -294,8 +298,8 @@ packages:
     resolution: {integrity: sha512-8/qMR4W3vna6xAM5/dFDmKoTR98D7Vo3TDBrtS0JgdUSvBVyAnUXuhODI3H587fI2TfLbp4T+FNT3EdkB3+Big==}
     engines: {node: ^20.0.0 || >=22.0.0}
 
-  '@evenrealities/evenhub-cli@0.2.0':
-    resolution: {integrity: sha512-OCjgPmq49LiVXX417P4Jm0z8Uz+53536UCj20HMC32BLTYlwmJrkoaGsCgEObv87+HIQYKtlLZ7UW4/Qs66RMw==}
+  '@evenrealities/evenhub-cli@0.3.1':
+    resolution: {integrity: sha512-ZnUGNQcwLbvmdcZbXD97QO1X5Oc5BjmwdtEf6xW3alny0mF0jwGWbw+uI7NRdlQXoaUALhWIyaGRZVWeMBm6Iw==}
     engines: {node: ^20.17.0 || ^22.13.0 || >=23.5.0}
     hasBin: true
 
@@ -1230,7 +1234,7 @@ snapshots:
 
   '@evenrealities/even_hub_sdk@0.0.16': {}
 
-  '@evenrealities/evenhub-cli@0.2.0': {}
+  '@evenrealities/evenhub-cli@0.3.1': {}
 
   '@evenrealities/evenhub-simulator@0.9.5':
     optionalDependencies:

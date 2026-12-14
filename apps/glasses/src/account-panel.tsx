@@ -26,6 +26,7 @@ export function AccountPanel({ session, demo, hidden, actions, onConnected }: {
   actions: AccountActions
   onConnected(): void
 }) {
+  const { widget } = session
   return (
     <section id="account-panel" hidden={hidden} aria-label="Accounts" className="stack">
       <SectionHeader title="Accounts" className="m-0" />
@@ -44,6 +45,22 @@ export function AccountPanel({ session, demo, hidden, actions, onConnected }: {
             </li>
           ))}
         </ul>
+      )}
+      {widget && (session.active || widget.error) && (
+        <Card className="stack compact">
+          <h3 className="text-medium-title">Glasses Dashboard widget</h3>
+          <p className="text-normal-body">Show the latest bot or group reply from the active account on your glasses.</p>
+          <div className="actions">
+            <Button variant="secondary" disabled={widget.working || (!session.active && !widget.enabled)}
+              onClick={() => session.setWidgetEnabled(!widget.enabled)}>
+              {widget.enabled ? 'Hide reply previews' : 'Show reply previews'}
+            </Button>
+            {widget.error && (
+              <Button variant="ghost" onClick={() => session.setWidgetEnabled(widget.enabled)}>Retry</Button>
+            )}
+          </div>
+          {(widget.status || widget.error) && <p role="status" className="text-subtitle">{widget.error || widget.status}</p>}
+        </Card>
       )}
       {demo ? (
         <Card className="stack">

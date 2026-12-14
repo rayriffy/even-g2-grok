@@ -2,9 +2,10 @@ import type { SpeechCapture, SpeechStreamTimings } from './asr/cursor-stream.ts'
 import type { AccountProfile, Bot, BotClient, Message, Profile } from './client.ts'
 import { demos } from './demo.ts'
 import { ACCOUNT_ROWS, followPage, INBOX_ROWS } from './hud-text.ts'
+import { WidgetPreference, type ConfigureWidget } from './widget.ts'
 
 export interface Account extends Profile { key: string }
-export interface StoredAccounts { accounts: Account[]; activeId: string }
+export interface StoredAccounts { accounts: Account[]; activeId: string; widgetEnabled?: boolean }
 export interface AccountStorage {
   load(): Promise<StoredAccounts | undefined>
   save(value: StoredAccounts): Promise<void>
@@ -71,6 +72,7 @@ export class Session {
   recording = false
   working = false
   onboarding = false
+  readonly widget?: WidgetPreference
 
   private threads = new Map<string, Thread>()
   private retry = new Map<string, Retry>()
@@ -86,11 +88,12 @@ export class Session {
   readonly demo: boolean
   private readonly render: () => void
 
-  constructor(client: BotClient, storage: AccountStorage, demo: boolean, render: () => void) {
+  constructor(client: BotClient, storage: AccountStorage, demo: boolean, render: () => void, configureWidget?: ConfigureWidget) {
     this.client = client
     this.storage = storage
     this.demo = demo
     this.render = render
+    if (configureWidget) this.widget = new WidgetPreference(configureWidget, render)
   }
 
   get active() { return this.accounts.find(account => account.id === this.activeId) }
@@ -110,6 +113,10 @@ export class Session {
         return restored
       })
       this.activeId = this.accounts.find(account => account.id === stored?.activeId)?.id ?? this.accounts[0]?.id ?? ''
+      if (this.widget) {
+        this.widget.enabled = stored?.widgetEnabled === true && Boolean(this.activeId)
+        this.widget.sync(this.active)
+      }
       if (removedSpeechKey) this.save()
     } catch {
       this.accountStatus = 'Could not load accounts from this phone.'
@@ -153,6 +160,7 @@ export class Session {
       this.resetRequests()
       this.activeId = id
       this.save()
+      if (this.widget?.enabled) this.widget.sync(this.active, force)
     }
     this.accountStatus = ''
     this.inbox()
@@ -167,6 +175,10 @@ export class Session {
     if (this.activeId === id) {
       this.resetRequests()
       this.activeId = this.accounts[0]?.id ?? ''
+      if (this.widget) {
+        if (!this.activeId) this.widget.enabled = false
+        this.widget.sync(this.active)
+      }
       this.inbox()
       void this.refresh()
       void this.refreshRoster()
@@ -175,6 +187,13 @@ export class Session {
     }
     this.save()
     this.render()
+  }
+
+  setWidgetEnabled(enabled: boolean) {
+    if (!this.widget || (enabled && !this.active)) return
+    this.widget.enabled = enabled
+    this.save()
+    this.widget.sync(this.active, true)
   }
 
   async link(name: string) {
@@ -457,6 +476,7 @@ export class Session {
 
   close() {
     this.lifetime.abort()
+    this.widget?.close()
     this.resetRequests()
   }
 
@@ -496,7 +516,7 @@ export class Session {
   }
 
   private save() {
-    const snapshot = { accounts: this.accounts, activeId: this.activeId }
+    const snapshot = { accounts: this.accounts, activeId: this.activeId, ...(this.widget?.enabled ? { widgetEnabled: true } : {}) }
     this.persist = this.persist.then(() => this.storage.save(snapshot)).catch(() => {
       this.accountStatus = 'Could not save accounts on this phone.'
       this.render()

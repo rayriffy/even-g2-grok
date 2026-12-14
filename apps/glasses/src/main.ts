@@ -7,11 +7,13 @@ import { connectHud, eventType, glassFrame, MENU_ACCOUNTS, MENU_INBOX } from './
 import { Session, type AccountStorage, type StoredAccounts } from './session.ts'
 import { PushToTalk } from './voice.ts'
 import { mountUi } from './ui.tsx'
+import { widgetSettings } from './widget.ts'
 import './styles.css'
 
 const gatewayBase = (import.meta.env.VITE_GATEWAY_BASE_URL ?? import.meta.env.VITE_GATEWAY_ORIGIN ?? '')
   .trim().replace(/\/+$/, '')
 const demo = !gatewayBase
+const client = demo ? demoClient() : gatewayClient(gatewayBase)
 const storageKey = 'bot-terminal-accounts-v1'
 let session: Session
 let hud: Awaited<ReturnType<typeof connectHud>> | undefined
@@ -62,10 +64,13 @@ const storage: AccountStorage = {
   },
 }
 
-session = new Session(demo ? demoClient() : gatewayClient(gatewayBase), storage, demo, () => {
+const configureWidget = client.widgetGrant && gatewayBase.startsWith('https://')
+  ? widgetSettings(() => bridge, client.widgetGrant)
+  : undefined
+session = new Session(client, storage, demo, () => {
   ui.render(session)
   hud?.render(glassFrame(session))
-})
+}, configureWidget)
 
 let closed = false
 let stopListening: (() => void) | undefined

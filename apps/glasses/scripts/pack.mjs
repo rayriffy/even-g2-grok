@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:f
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { WIDGET_DATA_ROUTE } from '@rayriffy/g2-grokbot-protocol'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const demo = process.argv.includes('--demo')
@@ -45,6 +46,7 @@ try {
     manifest.package_id += '.demo'
     manifest.name += ' Demo'
   } else {
+    manifest.min_app_version = '2.5.0'
     manifest.permissions.push({
       name: 'network',
       desc: 'Connect to your Grok Bots and transcribe your push-to-talk audio through gateway.',
@@ -59,7 +61,11 @@ try {
   assert.ok(assets.some(name => name.endsWith('.css')))
   const script = assets.find(name => name.endsWith('.js'))
   assert.ok(script && index.includes('./assets/' + script))
-  if (!demo) assert.ok((await readFile(join(dist, 'assets', script), 'utf8')).includes(gatewayBase))
+  if (!demo) {
+    assert.ok((await readFile(join(dist, 'assets', script), 'utf8')).includes(gatewayBase))
+    const widget = JSON.parse(await readFile(join(dist, 'widget/manifest.json'), 'utf8'))
+    assert.equal(widget.data.endpoint, gatewayBase + WIDGET_DATA_ROUTE)
+  }
   const result = JSON.parse(run(['exec', 'evenhub', 'pack', manifestPath, dist, '--sdk-ver', manifest.min_sdk_version, '--json', '-o', archive], true))
   const bytes = await readFile(archive)
   assert.equal(bytes.subarray(0, 4).toString('ascii'), 'EHPK')

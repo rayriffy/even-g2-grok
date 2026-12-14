@@ -4,6 +4,7 @@ read_when:
   - Changing a Cursor or xAI route or request header.
   - Comparing the official Grok Bot mobile app with the Even G2 app.
   - Diagnosing delayed replies or streaming dictation.
+  - Configuring Dashboard widget access on a gateway host.
 ---
 
 # Gateway integration
@@ -11,6 +12,14 @@ read_when:
 Grok Bot for Even G2 runs in the Even app's WebView. The G2 renders the HUD, emits gestures, and supplies microphone PCM. The WebView owns account selection, transcript state, and the recording lifecycle. Elysia forwards chat and dictation requests to Cursor. The gateway runs without a database or stored provider credentials. [EvenHub architecture](https://hub.evenrealities.com/docs/get-started/architecture)
 
 The header inventory reflects source revision `02d5285`. The production streaming and idle-timeout checks were performed against gateway revision `a25fc5a`.
+
+## Dashboard widget
+
+Use `GROKBOT_WIDGET_SECRET` with the same persistent 64-character hexadecimal value across gateway instances. On Cloudflare Workers, provision it as a Worker secret. The configured compatibility date supports `process.env`. With the secret unset, chat and speech still work and widget setup reports that previews are unavailable. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+The plug-in's `POST /widget/grant` uses the signed-in account's normal Cursor authorization. The gateway verifies the key with Cursor and issues an encrypted, 30-day preview grant. The phone saves the grant in the widget's Even SDK settings and supplies it as JSON in `POST /widget/latest-reply`. The endpoint uses the authenticated account's current native roster, reads bot and group transcripts, and returns only the selected bot or group display name and shortened reply. It compares transcript times across chats and uses sequence numbers within a chat. Read state is outside this endpoint. [Even Hub widget data](https://hub.evenrealities.com/docs/build/widgets#data-and-refresh-behavior)
+
+On account switch or removal, the plug-in clears the prior grant before using a different account. Reopening Grok Bot renews grants near expiry. Hiding previews clears the phone's grant. Revoking the Cursor key or rotating the gateway secret invalidates previously issued grants. The phone and glasses can retain the last successful rendering until the widget refreshes or is removed. [Even Hub refresh behavior](https://hub.evenrealities.com/docs/build/widgets#data-and-refresh-behavior)
 
 ## Elysia plugin and workspace layout
 
