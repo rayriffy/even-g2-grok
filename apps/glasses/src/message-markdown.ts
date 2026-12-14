@@ -1,7 +1,7 @@
 import MarkdownIt, { type Token } from 'markdown-it'
 import type { Message } from './client.ts'
 
-const markdown = MarkdownIt({ html: false, breaks: true, linkify: true })
+const markdown = MarkdownIt({ html: false, breaks: true, linkify: false })
 
 markdown.renderer.rules.link_open = (tokens, index, options, _env, renderer) => {
   const link = tokens[index]

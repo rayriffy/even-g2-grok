@@ -4,3 +4,6 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+patchedDependencies:
+  markdown-it@15.0.3: patches/markdown-it@15.0.3.patch

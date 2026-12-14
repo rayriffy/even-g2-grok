@@ -197,6 +197,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  markdown-it@15.0.3: 744779247eff6f628599fb9ff6fe7b658223ca3838f87c3283a75b1d1277b204
+
 importers:
 
   .: {}
@@ -223,7 +226,7 @@ importers:
         version: 1.7.7(@evenrealities/even_hub_sdk@0.0.16)(@types/react@19.3.0)(class-variance-authority@0.7.1)(clsx@2.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redux@5.0.1)(tailwind-merge@3.7.1)
       markdown-it:
         specifier: 15.0.3
-        version: 15.0.3
+        version: 15.0.3(patch_hash=744779247eff6f628599fb9ff6fe7b658223ca3838f87c3283a75b1d1277b204)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1743,7 +1746,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  markdown-it@15.0.3:
+  markdown-it@15.0.3(patch_hash=744779247eff6f628599fb9ff6fe7b658223ca3838f87c3283a75b1d1277b204):
     dependencies:
       argparse: 3.0.4
       entities: 8.1.0

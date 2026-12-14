@@ -1,0 +1,45 @@
+diff --git a/dist/markdown-it.mjs b/dist/markdown-it.mjs
+index ded181746bd09597807c33b9e2c94082c0ae3b53..b3d2ced713336d6be625859626a1717cfe1bb03a 100644
+--- a/dist/markdown-it.mjs
++++ b/dist/markdown-it.mjs
+@@ -2,7 +2,6 @@
+ import * as mdurl from "mdurl";
+ import * as ucmicro from "uc.micro";
+ import { decodeHTMLStrict } from "entities";
+-import { LinkifyIt } from "linkify-it";
+ import punycode from "punycode.js";
+ //#region \0rolldown/runtime.js
+ var __defProp = Object.defineProperty;
+@@ -1357,7 +1356,6 @@ var _rules$2 = [
+ 	["block", block],
+ 	["strip_references", strip_references],
+ 	["inline", inline],
+-	["linkify", linkify$1],
+ 	["replacements", replace],
+ 	["smartquotes", smartquotes],
+ 	["text_join", text_join]
+@@ -3379,7 +3377,6 @@ function fragments_join(state) {
+ //#region src/parser_inline.ts
+ var _rules = [
+ 	["text", text],
+-	["linkify", linkify],
+ 	["newline", newline],
+ 	["escape", escape],
+ 	["backticks", backtick],
+@@ -3702,16 +3699,6 @@ var MarkdownIt = class {
+ 			"renderer",
+ 			new Renderer()
+ 		);
+-		_defineProperty(
+-			this,
+-			/**
+-			* [linkify-it](https://github.com/markdown-it/linkify-it) instance.
+-			* Used by [linkify](https://github.com/markdown-it/markdown-it/blob/master/src/rules_core/linkify.ts)
+-			* rule.
+-			*/
+-			"linkify",
+-			new LinkifyIt()
+-		);
+ 		_defineProperty(
+ 			this,
+ 			/**

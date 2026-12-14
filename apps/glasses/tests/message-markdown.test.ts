@@ -55,3 +55,14 @@ test('replies cannot render raw HTML, unsafe link destinations, or remote images
   assert.match(html, /href="https:\/\/example\.test"/)
   assert.match(messageText(message), /relative web/)
 })
+
+test('reply URLs stay as text unless explicitly marked as links', () => {
+  const message = reply('example.test or https://example.test/plain\n[Guide](https://example.test/guide) or <https://example.test/autolink>')
+  const html = replyHtml(message)
+
+  assert.match(html, /example\.test or https:\/\/example\.test\/plain/)
+  assert.doesNotMatch(html, /href="https?:\/\/example\.test(?:\/plain)?"/)
+  assert.match(html, /href="https:\/\/example\.test\/guide"/)
+  assert.match(html, /href="https:\/\/example\.test\/autolink"/)
+  assert.equal(messageText(message), 'example.test or https://example.test/plain\nGuide or https://example.test/autolink')
+})

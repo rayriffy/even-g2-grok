@@ -61,8 +61,10 @@ try {
   assert.ok(assets.some(name => name.endsWith('.css')))
   const script = assets.find(name => name.endsWith('.js'))
   assert.ok(script && index.includes('./assets/' + script))
+  const bundle = await readFile(join(dist, 'assets', script), 'utf8')
+  assert.ok(!/https?:\/\/\$\{/.test(bundle), 'The bundle contains a dynamic HTTP URL template.')
   if (!demo) {
-    assert.ok((await readFile(join(dist, 'assets', script), 'utf8')).includes(gatewayBase))
+    assert.ok(bundle.includes(gatewayBase))
     const widget = JSON.parse(await readFile(join(dist, 'widget/manifest.json'), 'utf8'))
     assert.equal(widget.data.endpoint, gatewayBase + WIDGET_DATA_ROUTE)
   }

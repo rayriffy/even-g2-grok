@@ -2,6 +2,7 @@ FROM node:24-slim AS dependencies
 WORKDIR /app
 RUN npm install --global pnpm@12.21.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches/ patches/
 COPY apps/glasses/package.json ./apps/glasses/package.json
 COPY packages/gateway/package.json ./packages/gateway/package.json
 COPY packages/protocol/package.json ./packages/protocol/package.json

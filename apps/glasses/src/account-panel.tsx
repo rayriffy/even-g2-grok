@@ -49,7 +49,7 @@ export function AccountPanel({ session, demo, hidden, actions, onConnected }: {
       {widget && (session.active || widget.error) && (
         <Card className="stack compact">
           <h3 className="text-medium-title">Glasses Dashboard widget</h3>
-          <p className="text-normal-body">Show the latest bot or group reply from the active account on your glasses.</p>
+          <p className="text-normal-body">Show recent bot and group replies from the active account on your glasses.</p>
           <div className="actions">
             <Button variant="secondary" disabled={widget.working || (!session.active && !widget.enabled)}
               onClick={() => session.setWidgetEnabled(!widget.enabled)}>

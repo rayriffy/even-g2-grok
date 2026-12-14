@@ -14,11 +14,9 @@ Requires Node.js 24 and pnpm 12. Live packages with the Dashboard widget require
 
 The pnpm workspace contains the [glasses app](apps/glasses), the [Elysia gateway](packages/gateway), and [shared wire types](packages/protocol). Bun runs and bundles the gateway. Run `pnpm dev` for the app and `pnpm gateway` for the standalone gateway. Set the app's local Vite variables in `apps/glasses/.env` or export them before running the root commands.
 
-### Deploys.app
+### Gateway container builds
 
-The [gateway workflow](.github/workflows/gateway.yml) publishes `ghcr.io/rayriffy/grokbot-gateway` and deploys the tested image digest as `grokbot-gateway` in `gke.cluster-rcf2`. It runs on pushes to `main` and can also be run manually.
-
-Set `DEPLOYS_AUTH_USER` and `DEPLOYS_AUTH_PASS` as repository secrets. Deployment defaults to the `rayriffy` project. For a private GHCR package, set `DEPLOYS_PULL_SECRET` to the Deploys.app pull secret name with read access to the image. CI checks the live route at `https://api.rayriffy.com/grokbot-gateway/ping`. Set `DEPLOYS_GATEWAY_BASE_URL` to check a different route and `DEPLOYS_PROJECT` to deploy into a different project.
+The [gateway workflow](.github/workflows/gateway.yml) runs on pushes to `main` and can also be run manually. It publishes `ghcr.io/rayriffy/grokbot-gateway`, starts the published image by digest, and requires `/ping` to return `pong`. The probe retries connection errors while the container starts. Deployment to Deploys.app is disabled in this workflow.
 
 ### GitHub Actions app builds
 
@@ -49,7 +47,7 @@ When hosting behind a reverse proxy, allow the transcript response to stream and
 - Hold to speak. The glasses show a live caption as Cursor transcribes your speech. Release to send the finalized text. The G2 app uses the selected Cursor account and a gateway with streaming support. A capture is capped at 30 seconds. The phone dashboard also supports typed messages.
 - Open the G2 contextual menu and choose **Switch account**. Account rows show the name and email on one line when available. Swipe to choose an account and tap to select it. Double tap to return to the inbox, then double tap again to open the system exit prompt.
 - Use **Accounts** in the phone dashboard to add or remove accounts on this phone. Revoke the key in the Cursor dashboard to disable it before expiry.
-- To put replies on the G2 Dashboard, open **Accounts → Glasses Dashboard widget → Show reply previews**, then add **Grok Bot** from the Even app's Dashboard widget picker. The card shows the bot or group and one shortened line from the latest incoming reply. The expanded view fits a longer line. The selected Cursor account supplies the preview, and the phone app checks for a new reply every minute while it is running. [Even Hub Widgets](https://hub.evenrealities.com/docs/build/widgets)
+- To put replies on the G2 Dashboard, open **Accounts → Glasses Dashboard widget → Show reply previews**, then add **Grok Bot** from the Even app's Dashboard widget picker. The card shows up to three bots or groups. The expanded view shows up to four with longer previews. Each row starts with the Grok Bot pixel icon and shows one shortened line from that conversation's latest incoming reply. The selected Cursor account supplies the previews, and the phone app checks for new replies every minute while it is running. [Even Hub Widgets](https://hub.evenrealities.com/docs/build/widgets)
 
 The integration uses the account's Grok Bot roster, transcript, message, and audio RPCs. The Cursor Bot Development Kit session API supports exact-name links. Use the Cursor account connected to your Grok Bots when approving sign-in. Attachment and rich-card text directs you to the official Grok Bot app.
 
